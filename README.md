@@ -14,8 +14,8 @@ Negamax search for the main play phase. It is designed to return a legal move
 under strict CPU-time and memory limits while still searching tactical
 positions deeply enough to identify captures, cascades, and forced outcomes.
 
-The repository includes a command-line game engine for running reproducible
-agent-versus-agent matches.
+The repository also includes a command-line game engine and an optional browser
+arena for inspecting games interactively.
 
 ## Key Features
 
@@ -33,7 +33,7 @@ agent-versus-agent matches.
   central control, edge exposure, tower structure, and cascade potential
 - Deterministic, opponent-aware placement strategy
 - Safe fallback move selection when search reaches its deadline
-- Reproducible command-line matches with configurable resource limits
+- Command-line matches and an interactive browser arena
 
 ## Search Pipeline
 
@@ -147,6 +147,8 @@ available memory budget.
 cascade-ai-agent/
 ├── agent/                 # Search, evaluation, move generation and agent API
 ├── referee/               # Game rules, process management and CLI match runner
+├── battlefield_arena/     # Local interactive browser arena
+├── battlefield_page/      # Browser assets and bundled opponent resources
 ├── requirements.txt       # Python dependency list
 ├── .gitignore
 └── README.md
@@ -156,6 +158,7 @@ cascade-ai-agent/
 
 - Python 3.10 or newer
 - `websockets` (installed through `requirements.txt`)
+- A modern web browser for the optional arena
 
 No external machine-learning framework is required for the search-based Python
 agent.
@@ -219,6 +222,22 @@ python -m referee agent agent --logfile game.log
 ```
 
 Press `Ctrl+C` to stop a running match.
+
+### Launch the browser arena
+
+```bash
+python battlefield_arena/server.py
+```
+
+Then open:
+
+```text
+http://127.0.0.1:8787
+```
+
+The arena supports human play, Python-agent matches, board visualization, move
+history, and locally generated game logs. Runtime logs are written to `logs/`
+and are excluded from version control.
 
 ## Design Constraints
 
