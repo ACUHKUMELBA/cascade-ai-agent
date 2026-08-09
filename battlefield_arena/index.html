@@ -3,13 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cascade Test Visualization</title>
+  <meta name="description" content="Interactive match and evaluation dashboard for the Cascade AI agent">
+  <link rel="icon" href="/az/favicon.png">
+  <title>Cascade Arena</title>
   <style>
     :root {
       color-scheme: light;
       font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #f7f7f4;
-      color: #232323;
+      background: #f5f5f2;
+      color: #1c1917;
+      --surface: #ffffff;
+      --surface-muted: #f5f5f4;
+      --line: #e7e5e4;
+      --text-muted: #78716c;
+      --red: #dc2626;
+      --blue: #2563eb;
+      --cell-size: clamp(54px, 8.4vh, 78px);
+      --board-gap: clamp(4px, .55vh, 7px);
     }
 
     * {
@@ -19,7 +29,7 @@
     body {
       margin: 0;
       min-height: 100vh;
-      background: #f7f7f4;
+      background: #f5f5f2;
     }
 
     button, input, select {
@@ -28,55 +38,79 @@
 
     select {
       width: 100%;
-      border: 1px solid #d6d3d1;
-      border-radius: 7px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
       background: #fff;
-      color: #292524;
+      color: #1c1917;
       padding: 8px 10px;
-      font-weight: 650;
+      font-weight: 600;
     }
 
     .shell {
-      width: min(1220px, calc(100vw - 40px));
+      width: min(1180px, calc(100vw - 32px));
       margin: 0 auto;
-      padding: 28px 0 36px;
+      padding: 18px 0;
     }
 
     header {
       display: flex;
-      align-items: baseline;
+      align-items: flex-end;
       justify-content: space-between;
-      gap: 20px;
-      margin-bottom: 22px;
+      gap: 24px;
+      margin-bottom: 16px;
     }
 
     h1 {
       margin: 0;
-      font-size: 30px;
+      font-size: clamp(24px, 2.5vw, 32px);
       line-height: 1.1;
+      font-weight: 760;
+      letter-spacing: -.03em;
+    }
+
+    .eyebrow {
+      margin: 0 0 4px;
+      color: var(--text-muted);
+      font-size: 11px;
       font-weight: 750;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      margin: 5px 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
     }
 
     .status {
-      min-width: 260px;
+      display: grid;
+      gap: 3px;
+      min-width: 300px;
       text-align: right;
-      font-size: 15px;
-      color: #57534e;
+      font-size: 14px;
+      color: #44403c;
     }
 
     .status strong.red {
-      color: #dc2626;
+      color: var(--red);
     }
 
     .status strong.blue {
-      color: #2563eb;
+      color: var(--blue);
+    }
+
+    .status-meta {
+      color: var(--text-muted);
+      font-size: 12px;
     }
 
     .main {
       display: grid;
-      grid-template-columns: minmax(520px, 1fr) 320px;
-      gap: 24px;
+      grid-template-columns: max-content minmax(340px, 1fr);
+      gap: 20px;
       align-items: start;
+      justify-content: center;
     }
 
     .board-wrap {
@@ -86,23 +120,45 @@
 
     .board {
       display: grid;
-      grid-template-columns: repeat(8, 104px);
-      grid-template-rows: repeat(8, 104px);
-      gap: 8px;
+      grid-template-columns: repeat(8, var(--cell-size));
+      grid-template-rows: repeat(8, var(--cell-size));
+      gap: var(--board-gap);
+      padding: 8px;
+      border: 1px solid #d6d3d1;
+      border-radius: 12px;
+      background: #e7e5e4;
+      box-shadow: 0 12px 30px rgba(28, 25, 23, .08);
     }
 
     .cell {
-      width: 104px;
-      height: 104px;
-      border: 2px solid #22c55e;
-      border-radius: 8px;
-      background: #bbf7d0;
+      width: var(--cell-size);
+      height: var(--cell-size);
+      margin: 0;
+      padding: 0;
+      border: 1px solid #a8a29e;
+      border-radius: 7px;
+      background: #fafaf9;
       display: grid;
       place-items: center;
+      color: inherit;
+      cursor: default;
+      transition: border-color .14s ease, background .14s ease, transform .14s ease;
     }
 
     .cell.clickable {
       cursor: pointer;
+    }
+
+    .cell.clickable:hover {
+      border-color: #57534e;
+      background: #f0fdf4;
+      transform: translateY(-1px);
+    }
+
+    .cell:focus-visible {
+      outline: 3px solid #0f766e;
+      outline-offset: 1px;
+      z-index: 1;
     }
 
     .cell.selected {
@@ -116,15 +172,15 @@
     }
 
     .stack {
-      width: 70px;
-      height: 70px;
+      width: 68%;
+      height: 68%;
       display: grid;
       place-items: center;
-      border-radius: 8px;
+      border-radius: 9px;
       color: #fff;
-      font-size: 38px;
+      font-size: clamp(20px, 4vh, 34px);
       font-weight: 800;
-      box-shadow: inset 0 0 0 4px rgba(255,255,255,.18), 0 8px 18px rgba(0,0,0,.12);
+      box-shadow: inset 0 0 0 3px rgba(255,255,255,.18), 0 5px 12px rgba(0,0,0,.16);
     }
 
     .stack.red {
@@ -176,21 +232,46 @@
 
     aside {
       display: grid;
-      gap: 14px;
+      gap: 10px;
+      max-height: calc(100vh - 104px);
+      overflow-y: auto;
+      padding-right: 4px;
+      scrollbar-width: thin;
     }
 
     .panel {
-      border: 1px solid #e7e5e4;
-      border-radius: 8px;
-      background: #fff;
-      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface);
+      padding: 13px 14px;
     }
 
     .panel h2 {
-      margin: 0 0 12px;
-      font-size: 15px;
+      margin: 0 0 10px;
+      font-size: 13px;
       line-height: 1.2;
-      color: #57534e;
+      color: #44403c;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+
+    .panel h3 {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: #292524;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label.field {
+      display: grid;
+      gap: 5px;
+      color: var(--text-muted);
+      font-size: 12px;
     }
 
     .row {
@@ -198,9 +279,9 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-top: 10px;
-      color: #57534e;
-      font-size: 14px;
+      margin-top: 8px;
+      color: var(--text-muted);
+      font-size: 12px;
     }
 
     .segmented {
@@ -211,12 +292,13 @@
 
     button {
       border: 0;
-      border-radius: 7px;
-      padding: 9px 12px;
+      border-radius: 8px;
+      padding: 8px 11px;
       background: #e7e5e4;
       color: #292524;
       cursor: pointer;
       font-weight: 650;
+      font-size: 13px;
     }
 
     button.primary {
@@ -241,7 +323,17 @@
 
     button:disabled {
       cursor: not-allowed;
-      opacity: .55;
+      opacity: 1;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .controls .wide {
+      grid-column: 1 / -1;
     }
 
     input[type="range"] {
@@ -262,6 +354,25 @@
     .eval div:nth-child(1) { background: #ef4444; }
     .eval div:nth-child(2) { background: #d6d3d1; }
     .eval div:nth-child(3) { background: #3b82f6; }
+
+    .eval-group + .eval-group {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .eval-unavailable {
+      border-radius: 8px;
+      background: var(--surface-muted);
+      color: var(--text-muted);
+      padding: 9px 10px;
+      font-size: 12px;
+      line-height: 1.35;
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
 
     .record-list {
       display: grid;
@@ -288,7 +399,7 @@
     }
 
     .log {
-      max-height: 160px;
+      max-height: 122px;
       overflow: auto;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
@@ -311,16 +422,57 @@
       display: block;
     }
 
+    .board-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .legend span {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--surface);
+      padding: 4px 8px;
+    }
+
+    @media (min-width: 981px) {
+      body {
+        overflow: hidden;
+      }
+
+      .shell {
+        height: 100vh;
+      }
+    }
+
     @media (max-width: 980px) {
+      .shell {
+        width: min(760px, calc(100vw - 24px));
+      }
+
+      header {
+        align-items: flex-start;
+      }
+
       .main {
         grid-template-columns: 1fr;
       }
 
       .board {
-        grid-template-columns: repeat(8, minmax(42px, 1fr));
-        grid-template-rows: repeat(8, minmax(42px, 1fr));
-        gap: 5px;
-        width: calc(100vw - 40px);
+        grid-template-columns: repeat(8, minmax(0, 1fr));
+        grid-template-rows: repeat(8, auto);
+        gap: 4px;
+        width: 100%;
       }
 
       .cell {
@@ -334,73 +486,140 @@
         height: 68%;
         font-size: 24px;
       }
+
+      aside {
+        max-height: none;
+        overflow: visible;
+        padding-right: 0;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .shell {
+        padding: 12px 0 20px;
+      }
+
+      header {
+        display: grid;
+        gap: 10px;
+      }
+
+      .status {
+        min-width: 0;
+        text-align: left;
+      }
+
+      .subtitle {
+        max-width: 34rem;
+      }
+
+      .field-grid,
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .controls .wide {
+        grid-column: auto;
+      }
+
+      .board-footer {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
 <body>
   <div class="shell">
     <header>
-      <h1>Cascade Test Visualization</h1>
-      <div class="status" id="status">Loading teacher model...</div>
+      <div>
+        <p class="eyebrow">AI competition dashboard</p>
+        <h1>Cascade Arena</h1>
+        <p class="subtitle">Interactive match and evaluation dashboard for the Cascade AI agent</p>
+      </div>
+      <div class="status" id="status" role="status" aria-live="polite">Loading Neural Teacher...</div>
     </header>
 
     <div class="main">
       <div class="board-wrap">
-        <div class="board" id="board"></div>
-        <div class="thinking" id="thinking">
+        <div class="board" id="board" aria-label="Cascade game board" aria-busy="false"></div>
+        <div class="thinking" id="thinking" role="status" aria-live="polite" aria-hidden="true">
           <div class="thinking-box">
             <div class="spinner"></div>
             <span id="thinkingText">Thinking...</span>
           </div>
         </div>
+        <div class="board-footer">
+          <div class="legend" aria-label="Action legend">
+            <span><strong>MOVE</strong> reposition or merge</span>
+            <span><strong>EAT</strong> capture</span>
+            <span><strong>CASCADE</strong> split and push</span>
+          </div>
+          <span>8 × 8 board</span>
+        </div>
       </div>
 
       <aside>
         <section class="panel">
-          <h2>Players</h2>
-          <div class="row"><span>Red</span><select id="redPlayer"></select></div>
-          <div class="row"><span>Blue</span><select id="bluePlayer"></select></div>
-          <div class="row"><span>Red</span><strong id="redName">Your agent</strong></div>
-          <div class="row"><span>Blue</span><strong id="blueName">Teacher</strong></div>
+          <h2>Match Setup</h2>
+          <div class="field-grid">
+            <label class="field"><span>Red player</span><select id="redPlayer"></select></label>
+            <label class="field"><span>Blue player</span><select id="bluePlayer"></select></label>
+          </div>
+          <label class="field" for="level" style="margin-top: 10px">
+            <span>Opponent strength</span>
+            <input id="level" type="range" min="0" max="5" step="1" value="3">
+          </label>
+          <div class="row"><span id="levelLabel">Level 3</span><span id="budgetLabel">400 simulations</span></div>
         </section>
 
         <section class="panel" id="humanPanel">
           <h2>Human Move</h2>
           <div class="segmented">
-            <button id="moveEatMode" class="active">Move / Eat</button>
-            <button id="cascadeMode">Cascade</button>
+            <button type="button" id="moveEatMode" class="active" aria-pressed="true">Move / Eat</button>
+            <button type="button" id="cascadeMode" aria-pressed="false">Cascade</button>
           </div>
         </section>
 
         <section class="panel">
-          <h2>Teacher Thinking Level</h2>
-          <input id="level" type="range" min="0" max="5" step="1" value="3">
-          <div class="row"><span id="levelLabel">level 3</span><span id="budgetLabel">400 sims</span></div>
+          <h2>Match Controls</h2>
+          <div class="controls">
+            <button type="button" id="newGame" class="primary">New match</button>
+            <button type="button" id="nextTurn">Step turn</button>
+            <button type="button" id="autoPlay" aria-pressed="false">Start autoplay</button>
+            <button type="button" id="runTen">Run 10-match batch</button>
+          </div>
+          <div class="row"><span>Autoplay delay</span><span>220 ms</span></div>
         </section>
 
         <section class="panel">
-          <h2>Controls</h2>
-          <button id="newGame" class="primary">New game</button>
-          <button id="nextTurn">Next</button>
-          <button id="autoPlay">Auto off</button>
-          <button id="runTen">Run 10 games</button>
-          <div class="row"><span>Delay</span><span>220 ms</span></div>
+          <h2>Position Evaluation</h2>
+          <div class="eval-group">
+            <h3>Neural Teacher</h3>
+            <div class="eval" id="teacherEvalBar"><div></div><div></div><div></div></div>
+            <div class="row"><span class="red">Red <strong id="teacherRedEval">33%</strong></span><span>Draw <strong id="teacherDrawEval">34%</strong></span><span class="blue">Blue <strong id="teacherBlueEval">33%</strong></span></div>
+          </div>
+          <div class="eval-group">
+            <h3>Search Agent</h3>
+            <div id="agentEvalAvailable" class="is-hidden">
+              <div class="eval" id="agentEvalBar"><div></div><div></div><div></div></div>
+              <div class="row" id="agentEvalValues"><span class="red">Red <strong id="agentRedEval">—</strong></span><span>Draw <strong id="agentDrawEval">—</strong></span><span class="blue">Blue <strong id="agentBlueEval">—</strong></span></div>
+            </div>
+            <div class="eval-unavailable" id="agentEvalUnavailable">Evaluation unavailable for heuristic search agent.</div>
+          </div>
         </section>
 
         <section class="panel">
-          <h2>Teacher Evaluation</h2>
-          <div class="eval" id="teacherEvalBar"><div></div><div></div><div></div></div>
-          <div class="row"><span class="red">Red <strong id="teacherRedEval">33%</strong></span><span>Draw <strong id="teacherDrawEval">34%</strong></span><span class="blue">Blue <strong id="teacherBlueEval">33%</strong></span></div>
-        </section>
-
-        <section class="panel">
-          <h2>Your Agent Evaluation</h2>
-          <div class="eval" id="agentEvalBar"><div></div><div></div><div></div></div>
-          <div class="row"><span class="red">Red <strong id="agentRedEval">33%</strong></span><span>Draw <strong id="agentDrawEval">34%</strong></span><span class="blue">Blue <strong id="agentBlueEval">33%</strong></span></div>
-        </section>
-
-        <section class="panel">
-          <h2>Last 10 Games</h2>
+          <h2>Match History</h2>
           <ul class="record-list" id="records"></ul>
         </section>
 
@@ -442,8 +661,6 @@
       humanPanel: document.getElementById("humanPanel"),
       moveEatMode: document.getElementById("moveEatMode"),
       cascadeMode: document.getElementById("cascadeMode"),
-      redName: document.getElementById("redName"),
-      blueName: document.getElementById("blueName"),
       newGame: document.getElementById("newGame"),
       nextTurn: document.getElementById("nextTurn"),
       autoPlay: document.getElementById("autoPlay"),
@@ -459,6 +676,8 @@
       agentRedEval: document.getElementById("agentRedEval"),
       agentBlueEval: document.getElementById("agentBlueEval"),
       agentDrawEval: document.getElementById("agentDrawEval"),
+      agentEvalAvailable: document.getElementById("agentEvalAvailable"),
+      agentEvalUnavailable: document.getElementById("agentEvalUnavailable"),
     };
 
     let worker = null;
@@ -468,8 +687,8 @@
     let game = null;
     let playerOptions = [
       { id: "human", label: "Human" },
-      { id: "teacher", label: "Teacher" },
-      { id: "agent:agent", label: "agent" },
+      { id: "teacher", label: "Neural Teacher" },
+      { id: "agent:agent", label: "Cascade Agent" },
     ];
     let players = {
       [RED]: "agent:agent",
@@ -796,7 +1015,7 @@
         const message = event.data;
         if (message.type === "ready") {
           teacherReady = true;
-          setStatus("Teacher model ready");
+          setStatus("Neural Teacher ready");
           return;
         }
         if (message.type === "choice") {
@@ -841,11 +1060,20 @@
 
     async function refreshAgentEval() {
       if (!game || game.over) return;
-      if (!Object.values(players).some(spec => playerKind(spec) === "agent")) return;
+      if (!Object.values(players).some(spec => playerKind(spec) === "agent")) {
+        setAgentEvalAvailable(false, "Select a Python agent to inspect its evaluation.");
+        return;
+      }
       try {
         const data = await api("/api/agent_eval", {});
+        if (data.available === false) {
+          setAgentEvalAvailable(false, "Evaluation unavailable for heuristic search agent.");
+          return;
+        }
+        setAgentEvalAvailable(true);
         updateEval("agent", data.red, data.draw, data.blue);
       } catch (error) {
+        setAgentEvalAvailable(false, "Evaluation is temporarily unavailable.");
         logLine(`Agent eval unavailable: ${error.message}`);
       }
     }
@@ -948,38 +1176,54 @@
     function render() {
       els.board.innerHTML = "";
       const highlights = humanHighlights();
+      const humanTurn = isHumanTurn();
       for (let r = 0; r < 8; r++) {
         for (let c = 0; c < 8; c++) {
           const idx = r * 8 + c;
-          const cell = document.createElement("div");
+          const cell = document.createElement("button");
+          cell.type = "button";
           cell.className = "cell";
-          if (isHumanTurn()) cell.classList.add("clickable");
+          cell.disabled = !humanTurn;
+          if (humanTurn) cell.classList.add("clickable");
           if (selectedHumanSource && selectedHumanSource.r === r && selectedHumanSource.c === c) {
             cell.classList.add("selected");
+            cell.setAttribute("aria-pressed", "true");
           }
           if (highlights.has(coordKey(r, c))) cell.classList.add("highlight");
           cell.addEventListener("click", () => handleHumanCellClick(r, c));
+          cell.addEventListener("keydown", event => {
+            if (event.key !== "Enter" && event.key !== " ") return;
+            event.preventDefault();
+            handleHumanCellClick(r, c);
+          });
+          const coordinate = `${String.fromCharCode(65 + c)}${8 - r}`;
           if (game && game.color[idx] !== EMPTY) {
+            const pieceColor = colorName(game.color[idx]);
+            cell.setAttribute("aria-label", `${coordinate}: ${pieceColor} stack, height ${game.height[idx]}`);
             const stack = document.createElement("div");
             stack.className = `stack ${game.color[idx] === RED ? "red" : "blue"}`;
             stack.textContent = game.height[idx];
+            stack.setAttribute("aria-hidden", "true");
             cell.appendChild(stack);
+          } else {
+            cell.setAttribute("aria-label", `${coordinate}: empty`);
           }
           els.board.appendChild(cell);
         }
       }
 
       if (!game) return;
-      const phase = game.phase === "placement" ? `placement ${Math.min(game.turnCount + 1, 8)}/8` : `turn ${game.turnCount - 7}/${PLAY_LIMIT}`;
+      const phase = game.phase === "placement" ? `Placement ${Math.min(game.turnCount + 1, 8)}/8` : `Play turn ${game.turnCount - 7}/${PLAY_LIMIT}`;
+      const tokens = `<span class="status-meta">${phase} · R ${game.tokenCount(RED)} tokens · B ${game.tokenCount(BLUE)} tokens</span>`;
       if (game.over) {
-        const text = game.winner === null ? "Game over - draw" : `Game over - ${colorName(game.winner)} wins`;
-        els.status.innerHTML = text;
-      } else if (isHumanTurn()) {
+        const text = game.winner === null ? "Match complete · Draw" : `Match complete · ${colorName(game.winner)} wins`;
+        els.status.innerHTML = `<span>${text}</span>${tokens}`;
+      } else if (humanTurn) {
         const colorClass = game.turnColor === RED ? "red" : "blue";
-        els.status.innerHTML = `<strong class="${colorClass}">${colorName(game.turnColor)}</strong> human to play · ${phase}`;
+        els.status.innerHTML = `<span><strong class="${colorClass}">${colorName(game.turnColor)}</strong> · Human to move</span>${tokens}`;
       } else {
         const colorClass = game.turnColor === RED ? "red" : "blue";
-        els.status.innerHTML = `<strong class="${colorClass}">${colorName(game.turnColor)}</strong> to play · ${phase}`;
+        els.status.innerHTML = `<span><strong class="${colorClass}">${colorName(game.turnColor)}</strong> to move</span>${tokens}`;
       }
     }
 
@@ -1019,6 +1263,8 @@
     function setThinking(show, text = "") {
       els.thinking.classList.toggle("show", show);
       els.thinkingText.textContent = text;
+      els.thinking.setAttribute("aria-hidden", String(!show));
+      els.board.setAttribute("aria-busy", String(show));
     }
 
     function setStatus(text) {
@@ -1037,6 +1283,12 @@
       els[`${prefix}RedEval`].textContent = percent(rp);
       els[`${prefix}DrawEval`].textContent = percent(dp);
       els[`${prefix}BlueEval`].textContent = percent(bp);
+    }
+
+    function setAgentEvalAvailable(available, message = "") {
+      els.agentEvalAvailable.classList.toggle("is-hidden", !available);
+      els.agentEvalUnavailable.classList.toggle("is-hidden", available);
+      if (!available && message) els.agentEvalUnavailable.textContent = message;
     }
 
     function percent(value) {
@@ -1098,11 +1350,11 @@
     function updatePlayerLabels() {
       els.redPlayer.value = players[RED];
       els.bluePlayer.value = players[BLUE];
-      els.redName.textContent = playerLabel(players[RED]);
-      els.blueName.textContent = playerLabel(players[BLUE]);
       els.humanPanel.style.display = Object.values(players).some(spec => playerKind(spec) === "human") ? "block" : "none";
       els.moveEatMode.classList.toggle("active", humanActionMode === "move_eat");
       els.cascadeMode.classList.toggle("active", humanActionMode === "cascade");
+      els.moveEatMode.setAttribute("aria-pressed", String(humanActionMode === "move_eat"));
+      els.cascadeMode.setAttribute("aria-pressed", String(humanActionMode === "cascade"));
     }
 
     function renderPlayerOptions() {
@@ -1119,15 +1371,16 @@
     }
 
     function updateAutoButton() {
-      els.autoPlay.textContent = autoMode ? "Auto on" : "Auto off";
+      els.autoPlay.textContent = autoMode ? "Pause autoplay" : "Start autoplay";
       els.autoPlay.classList.toggle("primary", autoMode);
+      els.autoPlay.setAttribute("aria-pressed", String(autoMode));
     }
 
     function updateLevelLabels() {
       const level = Number(els.level.value);
       const budget = LEVEL_BUDGETS[level];
-      els.levelLabel.textContent = level === 0 ? "instant" : `level ${level}`;
-      els.budgetLabel.textContent = `${budget} sims`;
+      els.levelLabel.textContent = level === 0 ? "Instant" : `Level ${level}`;
+      els.budgetLabel.textContent = `${budget} simulations`;
       worker?.postMessage({ type: "setBudget", sims: budget });
     }
 

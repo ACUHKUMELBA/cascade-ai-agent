@@ -1,271 +1,199 @@
 # Cascade AI Agent
 
-A competitive game-playing agent for **Cascade**, implemented in Python with
-adversarial search, domain-specific evaluation, and resource-aware decision
-making.
+**A competition-grade game-playing AI for Cascade, ranked 9th among 206 agents.**
 
-> **Tournament result:** 9th place among 206 participating agents.
+![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Competition result](https://img.shields.io/badge/Competition-9th%20of%20206-1f6feb)
+![Agent](https://img.shields.io/badge/Agent-Resource--aware%20search-44403c)
 
-## Overview
+Cascade AI Agent is a complete adversarial game-playing system built for the
+2026 Cascade AI Competition. It combines a fast reversible board, tactical
+search, handcrafted evaluation, and strict resource management with an
+interactive match arena for inspecting decisions and running repeatable games.
 
-Cascade is a deterministic, two-player strategy game played on an 8×8 board.
-The agent combines a lightweight opening strategy with iterative-deepening
-Negamax search for the main play phase. It is designed to return a legal move
-under strict CPU-time and memory limits while still searching tactical
-positions deeply enough to identify captures, cascades, and forced outcomes.
+<p align="center">
+  <img src="docs/assets/arena-overview.png" alt="Cascade Arena showing the AI agent playing against the Neural Teacher" width="100%">
+</p>
 
-The repository also includes a command-line game engine and an optional browser
-arena for inspecting games interactively.
+<p align="center">
+  <a href="#competition-challenge">Challenge</a> ·
+  <a href="#what-i-built">My contribution</a> ·
+  <a href="#technical-architecture">Architecture</a> ·
+  <a href="#run-it-locally">Run locally</a>
+</p>
 
-## Key Features
+## Arena demo
 
-- Iterative-deepening Negamax search with Alpha-Beta pruning
-- Aspiration windows around the previous iteration's score
-- Zobrist hashing and a depth-aware transposition table
+The local Arena supports AI-vs-AI, human-vs-AI, step-by-step inspection,
+autoplay, evaluation tracking, move logs, and ten-match batches.
+
+![Short demonstration of a Cascade Arena match](docs/assets/arena-demo.webp)
+
+## Competition challenge
+
+Cascade is a deterministic two-player strategy game played on an 8×8 board.
+Players place stacks, then use three actions—`MOVE`, `EAT`, and `CASCADE`—to
+merge, capture, split, and push pieces. A strong agent must reason about long
+forcing sequences while remaining inside strict CPU-time and memory limits.
+
+The implementation was designed around three practical requirements:
+
+- **Return a legal move on time.** Every search iteration retains a safe
+  fallback, and deadline checks can interrupt deeper work without losing it.
+- **Search tactical positions deeply.** Move ordering, quiescence search, and
+  transposition-table reuse focus computation on captures and cascades.
+- **Stay within the memory budget.** Compact state, reversible moves, and a
+  capped transposition table avoid rebuilding the board at every node.
+
+## What I built
+
+| System | Contribution |
+| --- | --- |
+| Competition agent | Iterative-deepening Negamax, Alpha-Beta pruning, aspiration windows, quiescence search, transposition tables, killer/history heuristics, and safe fallback selection |
+| Fast game state | Compact board representation, encoded actions, Zobrist hashing, repetition tracking, and reversible apply/undo operations |
+| Position evaluation | Material, mobility, capture pressure, stack risk, central control, edge exposure, tower structure, and cascade potential |
+| Resource management | Dynamic per-turn CPU budgeting and bounded transposition-table memory |
+| Opening strategy | Deterministic placement policy using central preference, support, lane safety, and opponent awareness |
+| Cascade Arena | Responsive match dashboard, human and automated play, evaluation display, move history, and batch matches |
+| Neural Teacher | Bundled local opponent model and browser worker integration used for comparison and visual analysis |
+
+## Technical architecture
+
+```mermaid
+flowchart LR
+    P[Current position] --> O{Placement phase?}
+    O -->|Yes| B[Opening strategy]
+    O -->|No| I[Iterative deepening]
+    I --> N[Negamax + Alpha-Beta]
+    N --> T[Transposition lookup]
+    N --> M[Tactical move ordering]
+    N --> Q[Quiescence search]
+    T --> R[Last completed result]
+    M --> R
+    Q --> R
+    B --> F[Legal action]
+    R --> F
+```
+
+The core search lives in `agent/search.py`; `agent/fastboard.py` provides the
+low-allocation state used by search; and `agent/evaluation.py` scores leaf
+positions from the side-to-move perspective. Time and memory policies are kept
+separate so resource constraints remain explicit and testable.
+
+<details>
+<summary><strong>Key search techniques</strong></summary>
+
+- Iterative-deepening Negamax with Alpha-Beta pruning
+- Aspiration windows around the previous completed score
+- Depth-aware transposition entries with Zobrist hashing
 - Quiescence search over forcing `EAT` and `CASCADE` actions
-- Move ordering using transposition-table moves, tactical scores, killer moves,
-  history heuristics, captures, merges, and positional priorities
-- Dynamic turn budgeting based on remaining time, branching factor, game phase,
-  and tactical complexity
-- Memory-aware transposition-table sizing and pruning
-- Compact board representation with efficient apply/undo operations
-- Handcrafted evaluation using material, mobility, capture pressure, stack risk,
-  central control, edge exposure, tower structure, and cascade potential
-- Deterministic, opponent-aware placement strategy
-- Safe fallback move selection when search reaches its deadline
-- Command-line matches and an interactive browser arena
+- Transposition, tactical, killer, history, capture, merge, and positional move ordering
+- Dynamic time allocation based on phase, branching factor, and tactical density
+- Deterministic legal fallback when the deadline is reached
 
-## Search Pipeline
+</details>
 
-```text
-Current position
-      |
-      v
-Opening strategy (placement phase)
-      |
-      v
-Iterative deepening
-      |
-      +--> Negamax + Alpha-Beta pruning
-      |        |
-      |        +--> Transposition-table lookup
-      |        +--> Tactical and heuristic move ordering
-      |        +--> Quiescence search at leaf nodes
-      |
-      v
-Last fully completed result
-      |
-      v
-Legal action returned before the deadline
-```
+## Tournament result
 
-## Game Rules
+The final agent placed **9th out of 206 participating agents** in the 2026
+Cascade AI Competition. The result came from the combined effect of tactical
+stability, search efficiency, resource control, and domain-specific evaluation
+rather than a heavyweight runtime or external machine-learning framework.
 
-### Board and players
+## Run it locally
 
-- Cascade is played by two players, Red and Blue, on an 8×8 board.
-- A board cell may be empty or contain a stack belonging to one player.
-- The height of a stack equals the number of tokens in that stack.
+### 1. Install
 
-### Placement phase
-
-- The placement phase lasts eight turns: four placements per player.
-- Every newly placed stack has a height of three.
-- The first stack may be placed on any empty cell.
-- After the first placement, a new stack cannot be orthogonally adjacent to an
-  opponent stack.
-
-### Play phase
-
-On each turn, a player chooses one legal action:
-
-1. **MOVE** — move a stack by one orthogonal cell. Moving onto an empty cell
-   relocates the stack; moving onto a friendly stack merges the two stacks.
-2. **EAT** — capture an orthogonally adjacent opponent stack. The attacking
-   stack must be at least as tall as the target stack and replaces it.
-3. **CASCADE** — split a stack of height two or greater into single tokens along
-   one cardinal direction. Occupied cells in the path are pushed recursively;
-   stacks and tokens pushed beyond the board are removed.
-
-### End conditions
-
-- A player wins immediately when the opponent has no tokens remaining.
-- The play phase is capped at 300 turns; the player with more tokens then wins.
-- Threefold repetition results in a draw.
-- A player having no legal action results in a draw.
-- Equal token counts at the turn limit result in a draw.
-
-## Agent Architecture
-
-### Fast board representation
-
-`agent/fastboard.py` stores the 8×8 position in a compact byte array. It tracks
-token and stack counts incrementally and supports encoded actions, Zobrist
-hashing, repetition detection, cloning, and reversible move application. Most
-search branches use apply/undo rather than rebuilding the complete board.
-
-### Adversarial search
-
-`agent/search.py` performs iterative-deepening Negamax search with Alpha-Beta
-pruning. Completed iterations provide stable fallback decisions if the next
-depth is interrupted. The search also uses aspiration windows, a transposition
-table, killer moves, history scores, and tactical move priorities to improve
-pruning efficiency.
-
-At nominal leaf nodes, quiescence search continues through forcing captures and
-cascades to reduce horizon effects in unstable positions.
-
-### Position evaluation
-
-`agent/evaluation.py` scores a position from the side-to-move perspective. Its
-features include:
-
-- Material advantage
-- Legal-move mobility
-- Immediate capture opportunities and exposure
-- Central control and edge risk
-- Stack height and structural value
-- Cascade potential
-- Terminal wins, losses, and draws
-
-### Opening strategy
-
-`agent/opening_book.py` provides deterministic placement choices using central
-preference, friendly support, lane safety, and opponent-aware positional
-features. This avoids spending search time on routine opening placements.
-
-### Resource management
-
-`agent/time_manager.py` allocates search time using remaining CPU time,
-branching factor, tactical density, game phase, and endgame complexity.
-`agent/memory_manager.py` limits the transposition table according to the
-available memory budget.
-
-## Repository Structure
-
-```text
-cascade-ai-agent/
-├── agent/                 # Search, evaluation, move generation and agent API
-├── referee/               # Game rules, process management and CLI match runner
-├── battlefield_arena/     # Local interactive browser arena
-├── battlefield_page/      # Browser assets and bundled opponent resources
-├── requirements.txt       # Python dependency list
-├── .gitignore
-└── README.md
-```
-
-## Requirements
-
-- Python 3.10 or newer
-- `websockets` (installed through `requirements.txt`)
-- A modern web browser for the optional arena
-
-No external machine-learning framework is required for the search-based Python
-agent.
-
-## Installation
-
-### Windows PowerShell
-
-```powershell
+```bash
 git clone https://github.com/ACUHKUMELBA/cascade-ai-agent.git
 cd cascade-ai-agent
-
 python -m venv .venv
+```
+
+Activate the environment and install the single runtime dependency:
+
+```bash
+# Windows PowerShell
 .\.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
 
-### macOS or Linux
-
-```bash
-git clone https://github.com/ACUHKUMELBA/cascade-ai-agent.git
-cd cascade-ai-agent
-
-python3 -m venv .venv
+# macOS or Linux
 source .venv/bin/activate
-python -m pip install --upgrade pip
+
 python -m pip install -r requirements.txt
 ```
 
-## Usage
-
-### Verify the installation
-
-```bash
-python -m referee --help
-```
-
-### Run a command-line match
-
-Run the agent against another instance of itself:
-
-```bash
-python -m referee agent agent
-```
-
-Useful options include:
-
-```bash
-# Compact output
-python -m referee agent agent --verbosity 1
-
-# Add a delay between turns for easier inspection
-python -m referee agent agent --wait 0.2
-
-# Set per-agent CPU-time and memory limits
-python -m referee agent agent --time 180 --space 250
-
-# Write the game trace to a log file
-python -m referee agent agent --logfile game.log
-```
-
-Press `Ctrl+C` to stop a running match.
-
-### Launch the browser arena
+### 2. Launch the Arena
 
 ```bash
 python battlefield_arena/server.py
 ```
 
-Then open:
+Open [http://127.0.0.1:8787](http://127.0.0.1:8787). The Neural Teacher model
+runs locally in the browser; match logs are written to the ignored `logs/`
+directory.
 
-```text
-http://127.0.0.1:8787
+### 3. Run a command-line match
+
+```bash
+python -m referee agent agent
 ```
 
-The arena supports human play, Python-agent matches, board visualization, move
-history, and locally generated game logs. Runtime logs are written to `logs/`
-and are excluded from version control.
+<details>
+<summary><strong>Useful referee options</strong></summary>
 
-## Design Constraints
+```bash
+# Compact output
+python -m referee agent agent --verbosity 1
 
-The implementation is designed around bounded resources rather than unlimited
-search:
+# Slow the match down for inspection
+python -m referee agent agent --wait 0.2
 
-- Search always retains the best result from the last completed depth.
-- Deadline checks interrupt deeper iterations safely.
-- A deterministic legal fallback is available if search cannot complete.
-- The transposition table is capped and pruned to remain within its memory
-  budget.
-- Repetition-aware hashing prevents unsafe reuse of repeated positions.
+# Apply competition-style resource limits
+python -m referee agent agent --time 180 --space 250
 
-These constraints make the agent suitable for tournament environments where an
-illegal action, timeout, or memory violation results in an immediate loss.
+# Save a complete game trace
+python -m referee agent agent --logfile game.log
+```
 
-## Tournament Performance
+</details>
 
-The final version ranked **9th out of 206 agents**. The result reflects the
-combined effect of search efficiency, tactical stability, time management, and
-domain-specific evaluation rather than reliance on heavyweight external
-libraries.
+<details>
+<summary><strong>Game rules</strong></summary>
 
-## Future Improvements
+- The game begins with eight alternating placements, four per player. Each new
+  stack has height three.
+- `MOVE` shifts a stack one orthogonal cell or merges it with a friendly stack.
+- `EAT` captures an adjacent opponent stack when the attacker is at least as tall.
+- `CASCADE` splits a stack into tokens along one direction, recursively pushing
+  occupied cells and removing pieces pushed beyond the board.
+- A player wins when the opponent has no tokens. Threefold repetition, no legal
+  action, or equal material at the 300-turn limit produces a draw.
 
-- Automated regression tests for move generation and apply/undo consistency
-- Benchmark suites for search depth, node throughput, and transposition-table
-  hit rate
-- Self-play tuning of evaluation weights
-- Principal variation reporting and interactive search diagnostics
-- Reproducible tournament scripts and performance reports
+</details>
+
+<details>
+<summary><strong>Repository map</strong></summary>
+
+```text
+agent/               Search, evaluation, board, move generation, and agent API
+referee/             Match runner and game infrastructure
+battlefield_arena/   Local Arena server and responsive dashboard
+battlefield_page/    Bundled Neural Teacher browser assets and model weights
+docs/assets/         README screenshots and demonstration media
+```
+
+</details>
+
+## Limitations and next steps
+
+- Add automated regression tests for move generation and apply/undo consistency.
+- Publish reproducible search benchmarks and tournament match reports.
+- Expose the principal variation and search diagnostics inside the Arena.
+- Tune evaluation weights through controlled self-play experiments.
+
+## Provenance
+
+Core game rules and foundational action/type definitions were supplied by the
+competition organisers. The agent strategy, search system, evaluation,
+resource management, visualisation arena, Neural Teacher model, and integration
+work were independently developed.

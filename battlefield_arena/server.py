@@ -158,13 +158,19 @@ def load_agent(agent_dir: str, color: PlayerColor) -> object:
 
 
 def player_payload() -> dict:
-    agents = [{"id": f"agent:{name}", "label": name} for name in discover_agent_dirs()]
+    agents = [
+        {
+            "id": f"agent:{name}",
+            "label": "Cascade Agent" if name == "agent" else name,
+        }
+        for name in discover_agent_dirs()
+    ]
 
     return {
         "ok": True,
         "players": [
             {"id": "human", "label": "Human"},
-            {"id": "teacher", "label": "Teacher"},
+            {"id": "teacher", "label": "Neural Teacher"},
             *agents,
         ],
     }
@@ -188,6 +194,7 @@ def normalise_player_spec(value: object) -> str:
 def neutral_eval_payload() -> dict:
     return {
         "ok": True,
+        "available": False,
         "red": 1.0 / 3.0,
         "draw": 1.0 / 3.0,
         "blue": 1.0 / 3.0,
@@ -322,6 +329,7 @@ class ArenaHandler(BaseHTTPRequestHandler):
 
                 self.send_json({
                     "ok": True,
+                    "available": True,
                     "red": red,
                     "draw": draw,
                     "blue": blue,
